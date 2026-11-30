@@ -1,0 +1,6 @@
+name = "solana-perp-solvency-lean4"
+version = "0.1.0"
+defaultTargets = ["SolanaPerpSolvency"]
+
+[[lean_lib]]
+name = "SolanaPerpSolvency"
