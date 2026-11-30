@@ -1,0 +1,7 @@
+[package]
+name = "solana-perp-rust-engine"
+version = "0.1.0"
+edition = "2021"
+description = "Fixed-point Solana-style Perpetual DEX Clearinghouse + 100,000-step differential fuzzer against the proved Lean 4 oracle."
+
+[dependencies]

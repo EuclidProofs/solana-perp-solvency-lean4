@@ -1,6 +1,10 @@
 name = "solana-perp-solvency-lean4"
 version = "0.1.0"
-defaultTargets = ["SolanaPerpSolvency"]
+defaultTargets = ["SolanaPerpSolvency", "perp-oracle"]
 
 [[lean_lib]]
 name = "SolanaPerpSolvency"
+
+[[lean_exe]]
+name = "perp-oracle"
+root = "SolanaPerpSolvency.OracleCLI"

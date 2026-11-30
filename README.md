@@ -162,12 +162,31 @@ All 18 exported theorems across `SolanaPerpSolvency.Invariants` (16) and `Solana
 
 ---
 
-## 5. Reproducibility
+## 5. Rust $\leftrightarrow$ Lean 4 Executable Differential Fuzzer
 
-Requires [elan / Lean 4](https://lean-lang.org/) (`leanprover/lean4:v4.36.0`):
+To bridge the formally proved Lean 4 specification (`SolanaPerpSolvency.step`) directly to an executable Rust clearinghouse implementation, this repository includes:
+
+1. **Compiled Lean 4 Reference Oracle (`perp-oracle`):** [`SolanaPerpSolvency/OracleCLI.lean`](SolanaPerpSolvency/OracleCLI.lean) exposes the exact proved `SolanaPerpSolvency.step` transition function over `Fin 4` accounts via a fast, line-flushed `stdin`/`stdout` protocol (built automatically by `lake build` at `.lake/build/bin/perp-oracle`).
+2. **Zero-Dependency Rust Engine & Differential Fuzzer (`rust-engine/`):** [`rust-engine/src/lib.rs`](rust-engine/src/lib.rs) implements an idiomatic fixed-point `i128` Solana-style `Clearinghouse` over all 7 instructions, and [`rust-engine/tests/differential_fuzz.rs`](rust-engine/tests/differential_fuzz.rs) streams randomized instruction traces against `perp-oracle`:
+
+| Differential Test | Result | Summary |
+| :--- | :---: | :--- |
+| `diff_fuzz_100k_steps_matches_lean_oracle` | **PASS** | **100,000 randomized steps** (200 episodes $\times$ 500 steps; `81,470 OK` + `18,530 ERR`) — **0 divergences** in `~0.55s` ($\sim 180{,}000$ steps/sec) |
+| `diff_fuzz_catches_omitted_margin_guard` | **PASS** | Injects `BugMode::OmitWithdrawMarginGuard` — Lean oracle catches the exact first diverging unsafe withdrawal at **step 8** (`ERR` vs. buggy `OK`) |
+| `diff_fuzz_catches_1_lamport_fee_leak` | **PASS** | Injects `BugMode::FeeRoundingLeak1Lamport` — Lean oracle catches the 1-lamport fee treasury discrepancy at **step 3** (`feeTreasury = 36` vs. `35`) |
+
+---
+
+## 6. Reproducibility
+
+Requires [elan / Lean 4](https://lean-lang.org/) (`leanprover/lean4:v4.36.0`) and Rust (`cargo`):
 
 ```bash
+# 1. Build all 18 Lean 4 proofs and the `perp-oracle` reference binary
 lake clean && lake build
+
+# 2. Run the 100,000-step Rust ↔ Lean 4 differential fuzzer + bug-detection tests
+cd rust-engine && cargo test --release -- --nocapture
 ```
 
 To audit axioms directly in Lean:
@@ -185,7 +204,7 @@ EOF
 
 ---
 
-## 6. Scope & Formal Assurance Notes
+## 7. Scope & Formal Assurance Notes
 
 - **Verified Scope:** Exact fixed-point integer accounting, vault conservation, zero-sum open interest and entry notional, funding-pool conservation, bad-debt absorption by the insurance fund, strict liquidation open-interest reduction, and arbitrary-length trace reachability for the abstract clearinghouse state machine.
 - **Out of Scope (Implementation-Level Boundary):** Rust/Anchor Solana runtime account-deserialization constraints, compute-unit limits, cross-program invocation (CPI) signer checks, and fixed-point rounding dust in division-based pro-rata ADL socialization (the model uses exact integer arithmetic without truncation). Bridging this verified state machine to an on-chain Anchor/Rust implementation requires refining each Rust instruction handler against `SolanaPerpSolvency.step`.

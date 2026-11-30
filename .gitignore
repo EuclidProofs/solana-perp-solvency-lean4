@@ -1,3 +1,4 @@
-/.lake
-/build
+.lake/
+build/
 .DS_Store
+rust-engine/target/
